@@ -1,5 +1,6 @@
 -- Optional A-Life integration. No world scans, NPC creation or pathfinder replacement.
 local Settings = require "PZNeedsPlus/Settings"
+local RopeRouting = require "PZNeedsPlus/RopeRouting"
 local Traversal = {}
 local installed = false
 local nextRefresh = 0
@@ -25,19 +26,44 @@ local function hook(owner, key, feature)
         return original(name, ...)
     end
     owner[key] = wrapper
-    hooked[owner] = wrapper
+    hooked[owner] = {key=key,original=original,wrapper=wrapper}
+end
+
+local function unhook()
+    for module, row in pairs(hooked) do
+        if module[row.key] == row.wrapper then module[row.key] = row.original end
+        hooked[module] = nil
+    end
+end
+local function restoreCrawling()
+    for body, row in pairs(saved) do
+        local ok = pcall(function()
+            if body:getID() == row.id then
+                local current = body:isCanCrawlUnderVehicle()
+                if current == row.applied and current ~= row.original then
+                    body:setCanCrawlUnderVehicle(row.original)
+                end
+            end
+        end)
+        if ok then saved[body] = nil end
+    end
 end
 
 local function refresh()
     local now = getTimestampMs()
     if now < nextRefresh and now >= nextRefresh - 500 then return end
     nextRefresh = now + 500
+    local master = Settings.traversalEnabled()
     if PZNeedsPlusAPI then
         local api = PZNeedsPlusAPI.getInstance()
+        if api.configureTraversal then api:configureTraversal(master) end
         if api.npcRopeTick then api:npcRopeTick(now) end
     end
-    modes.crawl = Settings.traversalMode("zombieVehicleCrawl")
-    modes.ladders = Settings.traversalMode("npcLadders")
+    RopeRouting.configure(master and Settings.npcRopes())
+    modes.crawl = master and Settings.traversalMode("zombieVehicleCrawl") or "inherit"
+    modes.ladders = master and Settings.traversalMode("npcLadders") or "inherit"
+    if modes.crawl == "inherit" then restoreCrawling() end
+    if not master then unhook(); return end
     local alife = ProjectALife
     if type(alife) == "table" then
         hook(alife.Experiments, "enabled", "npc_ladders")

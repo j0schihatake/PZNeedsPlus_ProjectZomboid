@@ -13,6 +13,8 @@ if ok and PZAPI and PZAPI.ModOptions then
     local function tick(key, label, default)
         if not page:getOption(key) then page:addTickBox(key, label, default, "") end
     end
+    tick("traversalEnabled", tr("UI_PZNeedsPlus_TraversalEnabled", "Enable our movement mechanisms"), true)
+    tick("npcRopes", tr("UI_PZNeedsPlus_NpcRopes", "A-Life NPC rope route fallback (experimental)"), false)
     tick("autoEat", tr("UI_PZNeedsPlus_AutoEat", "Auto eat outside combat"), true)
     tick("autoDrink", tr("UI_PZNeedsPlus_AutoDrink", "Auto drink outside combat"), true)
     tick("autoHeal", tr("UI_PZNeedsPlus_AutoHeal", "Auto bandage / pain relief"), true)
@@ -70,6 +72,7 @@ if ok and PZAPI and PZAPI.ModOptions then
 end
 
 local DEFAULTS = {
+    traversalEnabled = true, npcRopes = false,
     autoEat = true, autoDrink = true, autoHeal = true,
     infiniteDurability = true, infiniteAmmo = true,
     infiniteMagazine = false, autoReload = true, animationSpeed = 2, materialWeightReduction = 2, enduranceReduction = 2, carryWeight = 1,
@@ -86,6 +89,8 @@ local function value(key)
     return DEFAULTS[key]
 end
 
+function Settings.traversalEnabled() return value("traversalEnabled") == true end
+function Settings.npcRopes() return value("npcRopes") == true end
 function Settings.autoEat() return value("autoEat") == true end
 function Settings.autoDrink() return value("autoDrink") == true end
 function Settings.autoHeal() return value("autoHeal") == true end

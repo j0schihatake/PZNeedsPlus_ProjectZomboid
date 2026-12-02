@@ -30,5 +30,7 @@
   "UI_PZNeedsPlus_ModeDeny": "Disallow",
   "UI_PZNeedsPlus_CombatRecovery": "Use separate combat recovery settings",
   "UI_PZNeedsPlus_CombatEndurance": "Combat endurance drain reduction (%%)",
-  "UI_PZNeedsPlus_CombatFatigue": "Combat fatigue gain reduction (%%)"
+  "UI_PZNeedsPlus_CombatFatigue": "Combat fatigue gain reduction (%%)",
+  "UI_PZNeedsPlus_TraversalEnabled": "Enable our movement mechanisms",
+  "UI_PZNeedsPlus_NpcRopes": "A-Life NPC rope route fallback (experimental)"
 }

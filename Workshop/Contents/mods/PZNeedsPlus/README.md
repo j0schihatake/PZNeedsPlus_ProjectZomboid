@@ -81,3 +81,27 @@ a complete external rope and a free lower landing. It scopes the player action
 context to this body because native zombie window entry skips the rope outcome.
 Ordinary rope descent still requires the body to be at the rope column. Unit tests
 validate completion policy, not actual in-game NPC climbing or animation.
+
+## Movement master switch and A-Life fallback (0.2.2 development)
+
+“Enable our movement mechanisms” switches off all movement overrides: ladder
+flags, zombie vehicle crawling overrides and our rope route hook. It restores
+original A-Life functions only when we still own those hooks, preserving later
+hooks installed by another mod. Saved per-zombie crawl flags are restored from
+the touched-body table without scanning the world. Auto care, ammunition, carry
+weight and combat recovery are separate and remain enabled by their own options.
+
+An airborne NPC completes its safe native landing before the temporary busy
+guard is removed. An interrupted rope route then resumes the original A-Life
+movement action through its recovery callback. There is no second ActionLedger
+action for the same NPC. AI state mappings and animation/context variables are
+restored on the selected body after traversal. Settings refresh within 500 ms.
+
+The separate rope fallback is experimental and off by default. Once enabled,
+it is considered after 2.5 seconds of stalled A-Life movement, searches loaded
+buildings' window indices, and uses native B42 walking for approach/final legs.
+The route returns success only on reaching the original destination. Existing
+no-climb rules, target restrictions and leg hazard checks are consulted. Open,
+unbarricaded IsoWindow objects and intact ropes are required in this prototype;
+closed/broken frames, crafted thumpable windows, selection/queue fairness and
+actual in-game behavior still need further work. No FPS result is claimed.

@@ -3,19 +3,23 @@
   "java_build_passed": true,
   "java_tests": [
     "RecoveryStateTest",
-    "RopeProgressTest"
+    "RopeProgressTest",
+    "RopeRoutePolicyTest"
   ],
-  "lua_tests_passed": 13,
+  "lua_tests_passed": 17,
   "native_rope_motor": "prototype",
   "window_to_rope_motor": "prototype",
-  "automatic_alife_rope_routing": false,
+  "automatic_alife_rope_routing": "prototype_stalled_path_fallback",
   "gameplay_tested": false,
   "installed_user_mod_updated": false,
   "workshop_published": false,
   "notes": [
-    "Per-body player action context and animation set only during explicit traversal",
+    "Per-body player action context and animation set only during traversal",
     "No addon coordinate writes",
     "Complete rope chain and lower landing checked",
-    "Movement.begin/ActionLedger integration pending"
-  ]
+    "Single Movement.begin/ActionLedger action integration; master switch restores original handlers",
+    "Same-building floor portals are eligible; high-fence motor and optimal portal choice remain pending",
+    "Native motor and composed routing require real gameplay testing"
+  ],
+  "same_building_floor_selection_tested": true
 }

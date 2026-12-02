@@ -30,6 +30,8 @@ settings=setmetatable({}, {__index=function(_,key)
  return function() if config[key]~=nil then return config[key] end; return false end
 end})
 settings.traversalMode=function(key) return config[key] or 'inherit' end
+settings.traversalEnabled=function() return config.master~=false end
+settings.npcRopes=function() return config.ropes==true end
 settings.carryWeightMultiplier=function() return config.carry or 1 end
 settings.enduranceFactor=function() return config.factor or 0 end
 settings.animationSpeed=function() return 1 end
@@ -301,6 +303,85 @@ local java=require 'PZNeedsPlus/Recovery';java.install()
 fire('OnPlayerUpdate',player);player.value=0.8;now=now+1000;fire('OnPlayerUpdate',player)
 assert(player.value==0.8 and core.updates==2)
 java.install();fire('OnGameStart');assert(core.resets==1)
+''')
+
+    def test_master_off_restores_flags_and_original_alife_functions(self):
+        vm=self.runtime()
+        vm.execute('''
+local oldFlag=function() return false end
+local oldExperiment=function() return false end
+ProjectALife={Options={flag=oldFlag},Experiments={enabled=oldExperiment}}
+local z=body(1);z.crawl=false
+z.getID=function() return 7 end
+z.isCanCrawlUnderVehicle=function(self) return self.crawl end
+z.setCanCrawlUnderVehicle=function(self,v) self.crawl=v end
+config.zombieVehicleCrawl='allow';config.npcLadders='allow';config.autoEat=true
+local mod=require 'PZNeedsPlus/Traversal';mod.install();fire('OnZombieUpdate',z)
+assert(z.crawl and ProjectALife.Options.flag('NPC_Ladders'))
+config.master=false;now=now+500;fire('OnTick')
+assert(not z.crawl) -- restored even without another zombie update
+assert(ProjectALife.Options.flag==oldFlag and ProjectALife.Experiments.enabled==oldExperiment)
+assert(config.autoEat==true)
+config.master=true;now=now+500;fire('OnTick');fire('OnZombieUpdate',z)
+assert(z.crawl and ProjectALife.Options.flag('NPC_Ladders'))
+''')
+
+    def test_master_off_does_not_overwrite_other_mod_hook(self):
+        vm=self.runtime()
+        vm.execute('''
+ProjectALife={Options={flag=function() return false end},Experiments={enabled=function() return false end}}
+config.npcLadders='allow'
+local mod=require 'PZNeedsPlus/Traversal';mod.install()
+local foreign=function() return 'foreign' end
+ProjectALife.Options.flag=foreign
+config.master=false;now=now+500;fire('OnTick')
+assert(ProjectALife.Options.flag==foreign)
+''')
+
+    def test_rope_hook_uses_one_action_and_recovers_original_on_disable(self):
+        vm=self.runtime()
+        vm.execute('''
+local baseCalls,recovered,cancelled=0,0,0
+local nativeComplete=function() baseCalls=baseCalls+1;return false end
+local nativeRecover=function() recovered=recovered+1;return true end
+local original=function() return {status='running',operationId='move:1',timeoutMs=12000,
+ isComplete=nativeComplete,cancel=function() cancelled=cancelled+1 end,recover=nativeRecover} end
+local movement={begin=original,setPathActive=function() end,setPace=function() end}
+ProjectALife={Movement=movement,ActionLedger={fail=function() error('unexpected failure') end}}
+player=body(1);player.x=0;player.y=0;player.z=0;player.data.ProjectALifeOwned=true
+player.getX=function(self) return self.x end;player.getY=function(self) return self.y end
+player.getZ=function(self) return self.z end
+local core={begins=0,cancels=0,npcRopeActive=function() return false end,
+ npcRopeActiveCount=function() return 0 end,
+ npcRopeRouteBegin=function(self) self.begins=self.begins+1;return true end,
+ npcRopeRouteStep=function() return 1 end,npcRopeRouteMoving=function() return false end,
+ npcRopeRouteCancel=function(self) self.cancels=self.cancels+1 end}
+PZNeedsPlusAPI={getInstance=function() return core end}
+local mod=require 'PZNeedsPlus/RopeRouting';mod.configure(true)
+local action=movement.begin({uid='a',generation=1},player,{x=10,y=0,z=0},{})
+assert(not action.isComplete());now=now+2600;assert(not action.isComplete())
+assert(core.begins==1)
+mod.configure(false);assert(movement.begin==original)
+assert(not action.isComplete())
+assert(core.cancels==1 and recovered==1 and action.isComplete==nativeComplete)
+assert(action.status=='running')
+''')
+
+    def test_disabled_rope_hook_waits_for_airborne_body_before_releasing_guard(self):
+        vm=self.runtime()
+        vm.execute('''
+local original=function() return 'original' end
+ProjectALife={Movement={begin=original}}
+local core={active=false,npcRopeRouteBegin=function() end,
+ npcRopeActiveCount=function(self) return self.active and 1 or 0 end,
+ npcRopeActive=function(self) return self.active end}
+PZNeedsPlusAPI={getInstance=function() return core end}
+local mod=require 'PZNeedsPlus/RopeRouting';mod.configure(true)
+local hooked=ProjectALife.Movement.begin;core.active=true
+mod.configure(false);assert(ProjectALife.Movement.begin==hooked)
+local value,reason=ProjectALife.Movement.begin({},body(1),{},{})
+assert(value==nil and reason=='rope_transition_finishing')
+core.active=false;mod.configure(false);assert(ProjectALife.Movement.begin==original)
 ''')
 
     def test_all_lua_files_parse(self):

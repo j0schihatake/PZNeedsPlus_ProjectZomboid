@@ -30,5 +30,7 @@
   "UI_PZNeedsPlus_ModeDeny": "Запретить",
   "UI_PZNeedsPlus_CombatRecovery": "Отдельные параметры утомления в бою",
   "UI_PZNeedsPlus_CombatEndurance": "Снижение расхода выносливости в бою (%%)",
-  "UI_PZNeedsPlus_CombatFatigue": "Снижение накопления сонливости в бою (%%)"
+  "UI_PZNeedsPlus_CombatFatigue": "Снижение накопления сонливости в бою (%%)",
+  "UI_PZNeedsPlus_TraversalEnabled": "Наши механизмы перемещения",
+  "UI_PZNeedsPlus_NpcRopes": "NPC A-Life: путь через верёвки (эксперимент)"
 }

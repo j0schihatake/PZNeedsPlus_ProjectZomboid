@@ -1,6 +1,7 @@
 package personal.needs;
 
 import java.util.WeakHashMap;
+import zombie.ai.State;
 import zombie.ai.states.ClimbState;
 import zombie.ai.states.ClimbDownState;
 import zombie.characters.IsoGameCharacter;
@@ -19,14 +20,18 @@ public final class NativeRopeBridge {
     private static final AnimationVariableHandle CAN_DOWN=AnimationVariableHandle.alloc("CanClimbDownRope");
     private record Session(RopeProgress progress, AnimationSet previous, AnimationSet temporary,
                            ActionGroup previousGroup, ActionGroup temporaryGroup,
-                           boolean hadCanDown, boolean previousCanDown) {}
+                           boolean hadCanDown, boolean previousCanDown, State previousUp, State previousDown) {}
     private final WeakHashMap<IsoGameCharacter,Session> sessions=new WeakHashMap<>();
+    private final WeakHashMap<IsoGameCharacter,Integer> outcomes=new WeakHashMap<>();
 
+    private boolean enabled=false;
+    public void setEnabled(boolean value) { if (enabled==value) return; enabled=value; if (!value) for (var session:sessions.values()) session.progress.cancel(); }
+    public int activeCount() { return sessions.size(); }
     private boolean available(IsoGameCharacter body) {
-        return !GameClient.client && !GameServer.server && body!=null && !body.isDead()
+        return enabled && !GameClient.client && !GameServer.server && body!=null && !body.isDead()
                 && !sessions.containsKey(body) && sessions.size()<64 && !body.isClimbing();
     }
-    private Integer landing(IsoGameCharacter body,IsoGridSquare square,boolean up) {
+    static Integer landing(IsoGameCharacter body,IsoGridSquare square,boolean up) {
         if (square==null || (up ? !body.canClimbSheetRope(square) : !body.canClimbDownSheetRope(square))) return null;
         int x=square.getX(), y=square.getY(), z=square.getZ();
         for (int level=z; level>=-32 && level<32; level+=up ? 1 : -1) {
@@ -51,7 +56,8 @@ public final class NativeRopeBridge {
                 || !animations.containsState("climbdownrope") || !animations.containsState("climbwindow")) return null;
         var context=body.getActionContext();
         var session=new Session(new RopeProgress(landing,now),animator.animSet,animations,
-                context.getGroup(),group,body.getVariable(CAN_DOWN)!=null,body.getVariableBoolean("CanClimbDownRope"));
+                context.getGroup(),group,body.getVariable(CAN_DOWN)!=null,body.getVariableBoolean("CanClimbDownRope"),up,down);
+        outcomes.remove(body);
         sessions.put(body,session);
         component.registerAIState("climbrope",ClimbState.instance());
         component.registerAIState("climbdownrope",ClimbDownState.instance());
@@ -97,6 +103,9 @@ public final class NativeRopeBridge {
             context.setGroup(session.previousGroup);
         if (animator!=null && animator.animSet==session.temporary && session.previous!=null)
             animator.setAnimSet(session.previous);
+        var component=body.getStateMachineComponent();
+        if (component.tryGetAIState("climbrope")==ClimbState.instance()) component.registerAIState("climbrope",session.previousUp);
+        if (component.tryGetAIState("climbdownrope")==ClimbDownState.instance()) component.registerAIState("climbdownrope",session.previousDown);
         if (session.hadCanDown) body.setVariable("CanClimbDownRope",session.previousCanDown);
         else body.clearVariable("CanClimbDownRope");
     }
@@ -106,7 +115,7 @@ public final class NativeRopeBridge {
     }
     public void reset() {
         for (var entry:sessions.entrySet()) restore(entry.getKey(),entry.getValue());
-        sessions.clear();
+        sessions.clear();outcomes.clear();
     }
     public boolean active(IsoGameCharacter body) { return sessions.containsKey(body); }
     public void cancel(IsoGameCharacter body) {
@@ -115,7 +124,7 @@ public final class NativeRopeBridge {
     }
     public int update(IsoGameCharacter body,long now) {
         var session=sessions.get(body);
-        if (session==null) return 0;
+        if (session==null) return outcomes.getOrDefault(body,0);
         var square=body.getCurrentSquare();
         boolean window="climbwindow".equalsIgnoreCase(body.getCurrentActionContextStateName());
         boolean nativeState=body.getCurrentState()==ClimbState.instance()
@@ -124,7 +133,7 @@ public final class NativeRopeBridge {
                 square!=null && square.TreatAsSolidFloor(),body.getZ());
         if (result!=RopeProgress.RUNNING) {
             restore(body,session);
-            sessions.remove(body);
+            sessions.remove(body);outcomes.put(body,result);
         }
         return result;
     }
