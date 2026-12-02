@@ -27,5 +27,8 @@
   "UI_PZNeedsPlus_NpcLadders": "NPC A-Life: вертикальные лестницы (эксперимент)",
   "UI_PZNeedsPlus_ModeInherit": "Как в игре / A-Life",
   "UI_PZNeedsPlus_ModeAllow": "Разрешить",
-  "UI_PZNeedsPlus_ModeDeny": "Запретить"
+  "UI_PZNeedsPlus_ModeDeny": "Запретить",
+  "UI_PZNeedsPlus_CombatRecovery": "Отдельные параметры утомления в бою",
+  "UI_PZNeedsPlus_CombatEndurance": "Снижение расхода выносливости в бою (%%)",
+  "UI_PZNeedsPlus_CombatFatigue": "Снижение накопления сонливости в бою (%%)"
 }

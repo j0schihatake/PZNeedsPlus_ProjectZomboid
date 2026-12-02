@@ -60,6 +60,11 @@ function page:addComboBox(key)
  o.getValue=function(self) return self.selected end
  return o
 end
+function page:addSlider(key,label,minimum,maximum,step,value)
+ local o={value=value,min=minimum,max=maximum,step=step};options[key]=o
+ o.getValue=function(self) return self.value end
+ return o
+end
 PZAPI={ModOptions={getOptions=function() return page end}}
 package.preload['PZAPI/ModOptions']=function() return PZAPI.ModOptions end
 function getText(key) return key end
@@ -76,6 +81,10 @@ assert(settings.materialWeightReduction()==20)
 assert(settings.enduranceReduction()==20)
 assert(settings.carryWeightMultiplier()==1)
 assert(settings.animationSpeed()==1)
+assert(settings.combatEndurance()==20 and settings.combatFatigue()==0)
+options.combatFatigue.value=95;assert(settings.combatFatigue()==90)
+options.combatEndurance.value=-10;assert(settings.combatEndurance()==0)
+assert(options.combatFatigue.min==0 and options.combatFatigue.max==90)
 for i,v in ipairs({0,20,50,100}) do
  options.materialWeightReduction.selected=i
  options.enduranceReduction.selected=i
@@ -276,6 +285,22 @@ player.getPrimaryHandItem=function() return nil end
 player.getSecondaryHandItem=function() return w end
 local mod=require 'PZNeedsPlus/Weapons';mod.install();fire('OnPlayerUpdate')
 assert(w.condition==10)
+''')
+
+    def test_java_recovery_bridge_skips_legacy_player_endurance(self):
+        vm=self.runtime()
+        vm.execute('''
+config.factor=0.5;player=body(1)
+cell={getSurvivorList=function() return list({}) end,getRemoteSurvivorList=function() return list({}) end}
+core={updates=0,resets=0,configure=function() end,
+ update=function(self) self.updates=self.updates+1 end,
+ reset=function(self) self.resets=self.resets+1 end}
+PZNeedsPlusAPI={getInstance=function() return core end}
+local old=require 'PZNeedsPlus/StaminaWeight';old.install()
+local java=require 'PZNeedsPlus/Recovery';java.install()
+fire('OnPlayerUpdate',player);player.value=0.8;now=now+1000;fire('OnPlayerUpdate',player)
+assert(player.value==0.8 and core.updates==2)
+java.install();fire('OnGameStart');assert(core.resets==1)
 ''')
 
     def test_all_lua_files_parse(self):

@@ -20,6 +20,15 @@ if ok and PZAPI and PZAPI.ModOptions then
     tick("infiniteAmmo", tr("UI_PZNeedsPlus_InfiniteAmmo", "Infinite ammo reserve"), true)
     tick("infiniteMagazine", tr("UI_PZNeedsPlus_InfiniteMagazine", "Refill magazine instantly (no reload needed)"), false)
     tick("autoReload", tr("UI_PZNeedsPlus_AutoReload", "Auto reload empty / partial magazine"), true)
+    tick("combatRecovery", tr("UI_PZNeedsPlus_CombatRecovery", "Use separate combat recovery settings"), false)
+    for _, row in ipairs({
+        {"combatEndurance", "UI_PZNeedsPlus_CombatEndurance", "Endurance drain reduction in combat", 20},
+        {"combatFatigue", "UI_PZNeedsPlus_CombatFatigue", "Fatigue gain reduction in combat", 0},
+    }) do
+        if not page:getOption(row[1]) then
+            page:addSlider(row[1], tr(row[2], row[3]), 0, 90, 1, row[4], "")
+        end
+    end
     for _, row in ipairs({
         {"zombieVehicleCrawl", "UI_PZNeedsPlus_ZombieVehicleCrawl", "Zombies: crawl under vehicles"},
         {"npcLadders", "UI_PZNeedsPlus_NpcLadders", "A-Life NPCs: vanilla ladders (experimental)"},
@@ -65,6 +74,7 @@ local DEFAULTS = {
     infiniteDurability = true, infiniteAmmo = true,
     infiniteMagazine = false, autoReload = true, animationSpeed = 2, materialWeightReduction = 2, enduranceReduction = 2, carryWeight = 1,
     zombieVehicleCrawl = 1, npcLadders = 1,
+    combatRecovery = false, combatEndurance = 20, combatFatigue = 0,
 }
 
 local function value(key)
@@ -102,6 +112,14 @@ function Settings.materialWeightFactor() return (100 - Settings.materialWeightRe
 function Settings.animationSpeed()
     return choice("animationSpeed", {0, 1, 2}, 1)
 end
+function Settings.combatRecovery() return value("combatRecovery") == true end
+local function percent(key, fallback)
+    local v = tonumber(value(key))
+    if not v or v ~= v then return fallback end
+    return math.max(0, math.min(90, math.floor(v)))
+end
+function Settings.combatEndurance() return percent("combatEndurance", 20) end
+function Settings.combatFatigue() return percent("combatFatigue", 0) end
 function Settings.traversalMode(key)
     return choice(key, {"inherit", "allow", "deny"}, "inherit")
 end

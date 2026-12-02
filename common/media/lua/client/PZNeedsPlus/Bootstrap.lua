@@ -4,6 +4,7 @@ local Weapons = require "PZNeedsPlus/Weapons"
 local WoodWeight = require "PZNeedsPlus/WoodWeight"
 local StaminaWeight = require "PZNeedsPlus/StaminaWeight"
 local Traversal = require "PZNeedsPlus/Traversal"
+local Recovery = require "PZNeedsPlus/Recovery"
 
 pcall(require, "TimedActions/ISTimedActionQueue")
 pcall(require, "TimedActions/ISReloadWeaponAction")
@@ -49,6 +50,7 @@ local function install()
     WoodWeight.install()
     StaminaWeight.install()
     Traversal.install()
+    Recovery.install()
     Events.OnGameStart.Add(function() lastReload = 0 end)
     Events.OnPlayerUpdate.Add(function()
         local player = getSpecificPlayer(0)

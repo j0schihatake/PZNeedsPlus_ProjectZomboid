@@ -2,6 +2,7 @@
 local StaminaWeight = {}
 local installed = false
 local Settings = require "PZNeedsPlus/Settings"
+local Recovery = require "PZNeedsPlus/Recovery"
 local INTERVAL_MS = 1000
 local last = 0
 local enduranceLast = setmetatable({}, {__mode = "k"})
@@ -45,7 +46,7 @@ local function tick()
     local player = getSpecificPlayer(0)
     if not player or player:isDead() then return end
     local factor = Settings.enduranceFactor()
-    if factor > 0 then applyEndurance(player) else enduranceLast[player] = nil end
+    if not Recovery.isActive() and factor > 0 then applyEndurance(player) else enduranceLast[player] = nil end
     applyWeight(player, 'player')
     local seen = {[player] = true}
     local lists = {}

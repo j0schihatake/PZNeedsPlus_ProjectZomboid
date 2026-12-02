@@ -14,7 +14,7 @@ Actions use vanilla timed actions: `ISApplyBandage`, `ISTakePillAction`,
 `ISEatFoodAction`, `ISDrinkFluidAction`, `ISReloadWeaponAction`.
 
 Install: copy this folder to `~/Zomboid/mods/PZNeedsPlus`, enable in the save
-mod list. No dependencies.
+mod list. Version 0.2.0 requires ZombieBuddy for the Java core.
 
 ## Traversal controls (development, SP)
 
@@ -38,3 +38,26 @@ selected 20 percent applied 50 percent, 1x applied 2x, and medium animation spee
 applied the slow factor. Saved menu choices remain in place and now match labels.
 Runtime gameplay acceptance is pending. Run `python3 -B -m unittest discover -s tests`
 for Lua 5.1 regression checks (requires the existing Python lupa module).
+
+## Combat recovery (0.2.0 development)
+
+Enable “Use separate combat recovery settings” in Mod Options, then set the two
+sliders from 0 to 90 percent: endurance drain and fatigue (sleepiness) gain. The
+combat endurance value replaces the general reduction while fighting; percentages
+are not added. The fatigue modifier changes only newly accumulated fatigue.
+Healing, resting and sleep recovery remain intact. Attack/targeting activity has
+a 750 ms grace window so short attacks are not lost between one-second polls.
+Settings are refreshed within 500 ms, clearing old baselines on changes.
+
+Arithmetic and weak per-body state live in `personal.needs` Java classes. Lua
+registers the event and UI only. There are no global Stats setters or bytecode
+patches. The legacy Lua player endurance correction is skipped while the Java
+core is active. The new core requires ZombieBuddy loading/approval; a missing
+core prints a warning and leaves combat controls inactive. Existing survivor-list
+NPC bonuses remain the legacy implementation pending A-Life registry integration.
+
+Build with `python3 -B tools/build.py`; it uses the existing local JDK 25 (B42
+classes require it), tests the kernel, then atomically writes a fresh JAR.
+`PZ_NEEDS_JDK` can select another installed JDK. The build does not edit launch
+scripts, approve JARs, change the normal user profile or publish to Workshop.
+In-game verification and actual FPS measurement are still pending.

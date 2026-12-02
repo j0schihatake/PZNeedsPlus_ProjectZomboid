@@ -1,0 +1,42 @@
+package personal.needs;
+
+import java.util.WeakHashMap;
+import me.zed_0xff.zombie_buddy.Exposer;
+import zombie.characters.CharacterStat;
+import zombie.characters.IsoGameCharacter;
+import zombie.characters.IsoPlayer;
+
+/** Game-thread integration. No bytecode patches or global Stats.set hooks. */
+@Exposer.LuaClass
+public final class PZNeedsPlusAPI {
+    private static final PZNeedsPlusAPI INSTANCE = new PZNeedsPlusAPI();
+    private final WeakHashMap<IsoGameCharacter, RecoveryState> states = new WeakHashMap<>();
+    private boolean override;
+    private double general, combat, fatigue;
+    public static PZNeedsPlusAPI getInstance() { return INSTANCE; }
+    public String version() { return "0.2.0-dev"; }
+    private static double factor(double percent, double maximum) {
+        return Double.isFinite(percent) ? Math.max(0, Math.min(maximum, percent)) / 100 : 0;
+    }
+    public void configure(boolean combatOverride, double generalPercent, double combatPercent, double fatiguePercent) {
+        double g = factor(generalPercent, 100), c = factor(combatPercent, 90), f = factor(fatiguePercent, 90);
+        if (override != combatOverride || general != g || combat != c || fatigue != f) states.clear();
+        override = combatOverride; general = g; combat = c; fatigue = f;
+    }
+    public void reset() { states.clear(); }
+    public void update(IsoGameCharacter body, long now) {
+        if (body == null || body.isDead()) { states.remove(body); return; }
+        if (general == 0 && (!override || combat == 0 && fatigue == 0)) return;
+        var stats = body.getStats();
+        if (stats == null) return;
+        var state = states.computeIfAbsent(body, unused -> new RecoveryState());
+        boolean fighting = body.isAttacking() || body instanceof IsoPlayer player && player.isTargetedByZombie();
+        float e = stats.get(CharacterStat.ENDURANCE), f = stats.get(CharacterStat.FATIGUE);
+        state.sample(now, fighting, e, f, override, general, combat, fatigue);
+        if (Double.isFinite(state.endurance()) && state.endurance() != e)
+            stats.set(CharacterStat.ENDURANCE, (float) Math.min(CharacterStat.ENDURANCE.getMaximumValue(), state.endurance()));
+        if (Double.isFinite(state.fatigue()) && state.fatigue() != f)
+            stats.set(CharacterStat.FATIGUE, (float) Math.max(CharacterStat.FATIGUE.getMinimumValue(), state.fatigue()));
+        state.commit(stats.get(CharacterStat.ENDURANCE), stats.get(CharacterStat.FATIGUE));
+    }
+}

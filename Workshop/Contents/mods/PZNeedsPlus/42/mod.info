@@ -1,7 +1,11 @@
 name=PZ Needs Plus
 id=PZNeedsPlus
-modversion=0.1.0
+modversion=0.2.0
 versionMin=42.21
 versionMax=42.22
 poster=poster.png
 description=Auto eat, drink, bandage and pain relief outside combat; auto reload with infinite reserve; infinite weapon durability. Native B42 options.
+require=\ZombieBuddy
+javaJarFile=media/java/client/PZNeedsPlus.jar
+javaPkgName=personal.needs
+ZBVersionMin=2.3.4

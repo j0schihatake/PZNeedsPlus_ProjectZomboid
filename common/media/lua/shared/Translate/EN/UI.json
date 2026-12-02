@@ -27,5 +27,8 @@
   "UI_PZNeedsPlus_NpcLadders": "A-Life NPCs: vanilla ladders (experimental)",
   "UI_PZNeedsPlus_ModeInherit": "Use game / A-Life settings",
   "UI_PZNeedsPlus_ModeAllow": "Allow",
-  "UI_PZNeedsPlus_ModeDeny": "Disallow"
+  "UI_PZNeedsPlus_ModeDeny": "Disallow",
+  "UI_PZNeedsPlus_CombatRecovery": "Use separate combat recovery settings",
+  "UI_PZNeedsPlus_CombatEndurance": "Combat endurance drain reduction (%%)",
+  "UI_PZNeedsPlus_CombatFatigue": "Combat fatigue gain reduction (%%)"
 }

@@ -2,7 +2,7 @@
   "date": "2026-12-02",
   "command": "python3 -B -m unittest discover -s tests -v",
   "runtime": "lupa.lua51",
-  "tests_passed": 12,
+  "tests_passed": 13,
   "gameplay_tested": false,
   "installed_user_mod_updated": false,
   "workshop_published": false,
@@ -12,5 +12,14 @@
     "Zombie fence/rope/ladder state support",
     "In-game SP testing",
     "MP server authority"
+  ],
+  "java_build_passed": true,
+  "java_kernel_checks": [
+    "combat 0 and 90 percent",
+    "combat grace",
+    "idle",
+    "normal recovery",
+    "clock reset",
+    "separate bodies"
   ]
 }
