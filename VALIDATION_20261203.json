@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-03",
+  "java_build_passed": true,
+  "java_tests": [
+    "RecoveryStateTest",
+    "RopeProgressTest"
+  ],
+  "lua_tests_passed": 13,
+  "native_rope_motor": "prototype",
+  "window_to_rope_motor": "prototype",
+  "automatic_alife_rope_routing": false,
+  "gameplay_tested": false,
+  "installed_user_mod_updated": false,
+  "workshop_published": false,
+  "notes": [
+    "Per-body player action context and animation set only during explicit traversal",
+    "No addon coordinate writes",
+    "Complete rope chain and lower landing checked",
+    "Movement.begin/ActionLedger integration pending"
+  ]
+}

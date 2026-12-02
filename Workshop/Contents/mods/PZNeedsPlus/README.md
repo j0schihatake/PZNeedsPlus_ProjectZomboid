@@ -61,3 +61,23 @@ classes require it), tests the kernel, then atomically writes a fresh JAR.
 `PZ_NEEDS_JDK` can select another installed JDK. The build does not edit launch
 scripts, approve JARs, change the normal user profile or publish to Workshop.
 In-game verification and actual FPS measurement are still pending.
+
+## Rope motor — development API only (0.2.1)
+
+`npcRopeBegin(body, up, now)` starts the native B42 rope state only when the
+body is already at a valid rope column. It validates the full native rope
+chain, checks a free lower landing, and uses the game's ClimbState or
+ClimbDownState. No coordinates are written by this addon. Player rope action
+nodes and animation set are borrowed temporarily on the supplied body only;
+global zombie/player groups remain unchanged. The old animation set is restored
+only if this bridge still owns it. MP calls are rejected. Cancellation/timeout
+waits for a safe floor; death releases the session.
+
+This is not yet automatic NPC routing. The missing route layer must approach
+the correct side, handle the window, enter/exit the column, reserve it and
+continue to the original destination through A-Life's ActionLedger. The separate
+`npcRopeWindowDown(body, window, now)` motor entry accepts an open window with
+a complete external rope and a free lower landing. It scopes the player action
+context to this body because native zombie window entry skips the rope outcome.
+Ordinary rope descent still requires the body to be at the rope column. Unit tests
+validate completion policy, not actual in-game NPC climbing or animation.

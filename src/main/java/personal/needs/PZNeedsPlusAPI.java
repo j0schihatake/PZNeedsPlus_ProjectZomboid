@@ -14,7 +14,14 @@ public final class PZNeedsPlusAPI {
     private boolean override;
     private double general, combat, fatigue;
     public static PZNeedsPlusAPI getInstance() { return INSTANCE; }
-    public String version() { return "0.2.0-dev"; }
+    private final NativeRopeBridge ropes = new NativeRopeBridge();
+    public boolean npcRopeWindowDown(IsoGameCharacter body, zombie.iso.objects.IsoWindow window, long now) { return ropes.windowDown(body, window, now); }
+    public boolean npcRopeBegin(IsoGameCharacter body, boolean up, long now) { return ropes.begin(body, up, now); }
+    public int npcRopeUpdate(IsoGameCharacter body, long now) { return ropes.update(body, now); }
+    public void npcRopeTick(long now) { ropes.tick(now); }
+    public boolean npcRopeActive(IsoGameCharacter body) { return ropes.active(body); }
+    public void npcRopeCancel(IsoGameCharacter body) { ropes.cancel(body); }
+    public String version() { return "0.2.1-dev"; }
     private static double factor(double percent, double maximum) {
         return Double.isFinite(percent) ? Math.max(0, Math.min(maximum, percent)) / 100 : 0;
     }
@@ -23,7 +30,7 @@ public final class PZNeedsPlusAPI {
         if (override != combatOverride || general != g || combat != c || fatigue != f) states.clear();
         override = combatOverride; general = g; combat = c; fatigue = f;
     }
-    public void reset() { states.clear(); }
+    public void reset() { states.clear(); ropes.reset(); }
     public void update(IsoGameCharacter body, long now) {
         if (body == null || body.isDead()) { states.remove(body); return; }
         if (general == 0 && (!override || combat == 0 && fatigue == 0)) return;

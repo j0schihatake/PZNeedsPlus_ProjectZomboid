@@ -19,7 +19,9 @@ with tempfile.TemporaryDirectory(prefix='java-',dir=build) as work:
     sources=sorted((ROOT/'src/main/java').rglob('*.java'))
     subprocess.run([tool('javac'),'--release','17','-encoding','UTF-8','-cp',cp,'-d',str(classes),*map(str,sources)],check=True)
     subprocess.run([tool('javac'),'--release','17','-cp',str(classes),'-d',str(tests),*map(str,(ROOT/'src/test/java').rglob('*.java'))],check=True)
-    subprocess.run([tool('java'),'-ea','-cp',os.pathsep.join(map(str,(classes,tests))),'personal.needs.RecoveryStateTest'],check=True)
+    for test in sorted((ROOT/'src/test/java').rglob('*Test.java')):
+        name='.'.join(test.relative_to(ROOT/'src/test/java').with_suffix('').parts)
+        subprocess.run([tool('java'),'-ea','-cp',os.pathsep.join(map(str,(classes,tests))),name],check=True)
     staged=work/'PZNeedsPlus.jar'
     subprocess.run([tool('jar'),'--create','--date=2020-01-01T00:00:00Z','--file',str(staged),'-C',str(classes),'.'],check=True)
     staged.replace(jar)

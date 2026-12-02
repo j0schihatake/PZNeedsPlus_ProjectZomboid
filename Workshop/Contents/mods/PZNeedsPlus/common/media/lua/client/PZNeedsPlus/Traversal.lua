@@ -32,6 +32,10 @@ local function refresh()
     local now = getTimestampMs()
     if now < nextRefresh and now >= nextRefresh - 500 then return end
     nextRefresh = now + 500
+    if PZNeedsPlusAPI then
+        local api = PZNeedsPlusAPI.getInstance()
+        if api.npcRopeTick then api:npcRopeTick(now) end
+    end
     modes.crawl = Settings.traversalMode("zombieVehicleCrawl")
     modes.ladders = Settings.traversalMode("npcLadders")
     local alife = ProjectALife
