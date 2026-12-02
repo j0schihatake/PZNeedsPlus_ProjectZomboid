@@ -1,5 +1,6 @@
 -- PZ Needs Plus: infinite weapon condition and ammunition logistics.
 local Weapons = {}
+local installed = false
 local Settings = require "PZNeedsPlus/Settings"
 
 local DURABILITY_MS, AMMO_MS = 5000, 10000
@@ -22,7 +23,7 @@ local function countItems(container, fullType, depth)
 end
 
 local function repair(player)
-    for _, item in ipairs({ player:getPrimaryHandItem(), player:getSecondaryHandItem() }) do
+    for _, item in ipairs({ player:getPrimaryHandItem() or false, player:getSecondaryHandItem() or false }) do
         if item and item:IsWeapon() then
             local okay, maximum = pcall(function() return item:getConditionMax() end)
             if okay and maximum and maximum > 0 then
@@ -74,6 +75,8 @@ local function tick(player)
 end
 
 function Weapons.install()
+    if installed then return end
+    installed = true
     Events.OnGameStart.Add(function() lastDurability, lastAmmo = 0, 0 end)
     Events.OnPlayerUpdate.Add(function()
         local player = getSpecificPlayer(0)

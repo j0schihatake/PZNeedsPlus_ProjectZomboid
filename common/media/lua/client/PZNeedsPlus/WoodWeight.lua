@@ -1,5 +1,6 @@
 -- Zero weight for logs, planks, poles and wooden construction materials.
 local WoodWeight = {}
+local installed = false
 local Settings = require "PZNeedsPlus/Settings"
 local INTERVAL_MS = 15000
 local last = 0
@@ -11,11 +12,8 @@ local function isWood(item)
     local kind = ''
     pcall(function() kind = item:getType() or '' end)
     kind = kind:lower()
-    if full:find('base.log', 1, true) or kind:find('log', 1, true) then return true end
-    if full:find('base.plank', 1, true) or kind:find('plank', 1, true) then return true end
-    if full:find('woodenpole', 1, true) or full:find('woodenstick', 1, true) then return true end
-    if full:find('fencepicket', 1, true) or kind:find('picket', 1, true) then return true end
-    if full:find('base.wood', 1, true) then return true end
+    if (kind == 'log' or kind:match('^logstacks[234]$')) or kind:match('^plank%d*$') then return true end
+    if kind == 'woodenpole' or kind:match('^woodenstick%d*$') or kind == 'fencepicket' then return true end
     local tag = false
     pcall(function() tag = item:hasTag('base:log') end)
     return tag
@@ -35,9 +33,10 @@ local function apply(item, factor)
 end
 
 local function scan(container, factor, budget, depth)
-    if not container or depth > 2 or budget.n > 400 then return end
+    if not container or depth > 2 or budget.n >= 400 then return end
     local items = container:getItems()
     for i = 0, items:size() - 1 do
+        if budget.n >= 400 then return end
         local item = items:get(i)
         budget.n = budget.n + 1
         if isWood(item) then pcall(apply, item, factor) end
@@ -57,6 +56,8 @@ local function tick()
 end
 
 function WoodWeight.install()
+    if installed then return end
+    installed = true
     Events.OnGameStart.Add(function() last = 0 end)
     Events.OnPlayerUpdate.Add(function()
         local ok, err = pcall(tick)

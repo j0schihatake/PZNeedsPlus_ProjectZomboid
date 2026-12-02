@@ -1,5 +1,6 @@
 -- PZ Needs Plus: player self-care. Uses native B42 timed actions only.
 local Care = {}
+local installed = false
 local Settings = require "PZNeedsPlus/Settings"
 
 pcall(require, "TimedActions/ISTimedActionQueue")
@@ -53,6 +54,7 @@ local function findItem(player, predicate)
         if not container or depth > 2 then return nil end
         local items = container:getItems()
         for i = 0, items:size() - 1 do
+            if budget.n >= 300 then return nil end
             local item = items:get(i)
             budget.n = budget.n + 1
             if budget.n > 300 then return nil end
@@ -78,7 +80,7 @@ local function findBandage(player)
         pcall(function() infected = item:isInfected() end)
         if infected then return false end
         local score = 2
-        if typeOf(item):find("Dirty", 1, true) then score = 1 end
+        if item:getType():find("Dirty", 1, true) then score = 1 end
         if score > bestScore then best, bestScore = item, score end
         return false
     end)
@@ -101,6 +103,8 @@ local function findFood(player)
     return findItem(player, function(item)
         return instanceof(item, "Food") and item:getHungerChange() < 0
             and not item:isRotten() and not item:isBurnt()
+            and not item:isPoison() and not item:isFrozen()
+            and not (item:isbDangerousUncooked() and not item:isCooked())
     end)
 end
 
@@ -109,11 +113,9 @@ local function findDrink(player)
         local source = false
         pcall(function() source = item:isWaterSource() end)
         if not source then return false end
-        local uses = 0
-        pcall(function() uses = item:getCurrentUsesFloat() end)
-        if uses > 0 then return true end
         local fluid = item:getFluidContainer()
         return fluid ~= nil and fluid:getAmount() > 0
+            and not fluid:isTainted() and not fluid:isPoisonous()
     end)
 end
 
@@ -137,8 +139,8 @@ end
 local function choose(player)
     local body = player:getBodyDamage()
     if Settings.autoHeal() then
-        if woundCount(player) > 0 then return "bandage" end
-        if maxPain(body) >= 40 then return "painkiller" end
+        if woundCount(player) > 0 and findBandage(player) then return "bandage" end
+        if maxPain(body) >= 40 and findPainkiller(player) then return "painkiller" end
     end
     if Settings.autoDrink() and stat(player, CharacterStat.THIRST) >= 0.20 and findDrink(player) then return "drink" end
     if Settings.autoEat() and stat(player, CharacterStat.HUNGER) >= 0.25 and findFood(player) then return "eat" end
@@ -194,6 +196,8 @@ local function tick(player)
 end
 
 function Care.install()
+    if installed then return end
+    installed = true
     Events.OnGameStart.Add(function() lastCheck = 0 end)
     Events.OnPlayerUpdate.Add(function()
         local player = getSpecificPlayer(0)

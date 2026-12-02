@@ -3,12 +3,14 @@ local Care = require "PZNeedsPlus/Care"
 local Weapons = require "PZNeedsPlus/Weapons"
 local WoodWeight = require "PZNeedsPlus/WoodWeight"
 local StaminaWeight = require "PZNeedsPlus/StaminaWeight"
+local Traversal = require "PZNeedsPlus/Traversal"
 
 pcall(require, "TimedActions/ISTimedActionQueue")
 pcall(require, "TimedActions/ISReloadWeaponAction")
 
 local RELOAD_MS = 1000
 local lastReload = 0
+local installed = false
 
 local function reload(player)
     if not Settings.autoReload() or Settings.infiniteMagazine() then return end
@@ -39,10 +41,14 @@ local function tick(player)
 end
 
 local function install()
+    lastReload = 0
+    if installed then return end
+    installed = true
     Care.install()
     Weapons.install()
     WoodWeight.install()
     StaminaWeight.install()
+    Traversal.install()
     Events.OnGameStart.Add(function() lastReload = 0 end)
     Events.OnPlayerUpdate.Add(function()
         local player = getSpecificPlayer(0)

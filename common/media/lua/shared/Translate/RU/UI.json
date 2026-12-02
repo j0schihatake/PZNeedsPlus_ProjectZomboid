@@ -22,5 +22,10 @@
   "UI_PZNeedsPlus_Carry1": "1× (стандарт)",
   "UI_PZNeedsPlus_Carry2": "2×",
   "UI_PZNeedsPlus_Carry3": "3×",
-  "UI_PZNeedsPlus_Carry7": "7×"
+  "UI_PZNeedsPlus_Carry7": "7×",
+  "UI_PZNeedsPlus_ZombieVehicleCrawl": "Зомби: пролезать под машинами",
+  "UI_PZNeedsPlus_NpcLadders": "NPC A-Life: вертикальные лестницы (эксперимент)",
+  "UI_PZNeedsPlus_ModeInherit": "Как в игре / A-Life",
+  "UI_PZNeedsPlus_ModeAllow": "Разрешить",
+  "UI_PZNeedsPlus_ModeDeny": "Запретить"
 }

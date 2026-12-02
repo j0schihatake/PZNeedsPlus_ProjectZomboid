@@ -20,6 +20,17 @@ if ok and PZAPI and PZAPI.ModOptions then
     tick("infiniteAmmo", tr("UI_PZNeedsPlus_InfiniteAmmo", "Infinite ammo reserve"), true)
     tick("infiniteMagazine", tr("UI_PZNeedsPlus_InfiniteMagazine", "Refill magazine instantly (no reload needed)"), false)
     tick("autoReload", tr("UI_PZNeedsPlus_AutoReload", "Auto reload empty / partial magazine"), true)
+    for _, row in ipairs({
+        {"zombieVehicleCrawl", "UI_PZNeedsPlus_ZombieVehicleCrawl", "Zombies: crawl under vehicles"},
+        {"npcLadders", "UI_PZNeedsPlus_NpcLadders", "A-Life NPCs: vanilla ladders (experimental)"},
+    }) do
+        if not page:getOption(row[1]) then
+            local combo = page:addComboBox(row[1], tr(row[2], row[3]), "")
+            combo:addItem("UI_PZNeedsPlus_ModeInherit", true)
+            combo:addItem("UI_PZNeedsPlus_ModeAllow")
+            combo:addItem("UI_PZNeedsPlus_ModeDeny")
+        end
+    end
     if page and not page:getOption("materialWeightReduction") then
         local combo = page:addComboBox("materialWeightReduction", tr("UI_PZNeedsPlus_MaterialWeight", "Material weight reduction"), "")
         combo:addItem("UI_PZNeedsPlus_Weight0")
@@ -52,7 +63,8 @@ end
 local DEFAULTS = {
     autoEat = true, autoDrink = true, autoHeal = true,
     infiniteDurability = true, infiniteAmmo = true,
-    infiniteMagazine = false, autoReload = true, animationSpeed = 1, materialWeightReduction = 20, enduranceReduction = 20, carryWeight = 1,
+    infiniteMagazine = false, autoReload = true, animationSpeed = 2, materialWeightReduction = 2, enduranceReduction = 2, carryWeight = 1,
+    zombieVehicleCrawl = 1, npcLadders = 1,
 }
 
 local function value(key)
@@ -71,30 +83,27 @@ function Settings.infiniteDurability() return value("infiniteDurability") == tru
 function Settings.infiniteAmmo() return value("infiniteAmmo") == true end
 function Settings.infiniteMagazine() return value("infiniteMagazine") == true end
 function Settings.autoReload() return value("autoReload") == true end
+local function choice(key, values, fallback)
+    local index = tonumber(value(key))
+    if not index or index ~= math.floor(index) then return fallback end
+    return values[index] or fallback
+end
 function Settings.enduranceReduction()
-    local option = page and page:getOption("enduranceReduction")
-    if not option then return 20 end
-    local v = tonumber(option:getValue()) or 1
-    return v == 0 and 0 or (v == 1 and 20 or (v == 2 and 50 or 100))
+    return choice("enduranceReduction", {0, 20, 50, 100}, 20)
 end
 function Settings.enduranceFactor() return Settings.enduranceReduction() / 100 end
 function Settings.carryWeightMultiplier()
-    local option = page and page:getOption("carryWeight")
-    if not option then return 1 end
-    local v = tonumber(option:getValue()) or 0
-    return v == 0 and 1 or (v == 1 and 2 or (v == 2 and 3 or 7))
+    return choice("carryWeight", {1, 2, 3, 7}, 1)
 end
 function Settings.materialWeightReduction()
-    local option = page and page:getOption("materialWeightReduction")
-    if not option then return 20 end
-    local v = tonumber(option:getValue()) or 1
-    return v == 0 and 0 or (v == 1 and 20 or (v == 2 and 50 or 100))
+    return choice("materialWeightReduction", {0, 20, 50, 100}, 20)
 end
 function Settings.materialWeightFactor() return (100 - Settings.materialWeightReduction()) / 100 end
 function Settings.animationSpeed()
-    local option = page and page:getOption("animationSpeed")
-    local v = option and option:getValue() or 1
-    return tonumber(v) or 1
+    return choice("animationSpeed", {0, 1, 2}, 1)
+end
+function Settings.traversalMode(key)
+    return choice(key, {"inherit", "allow", "deny"}, "inherit")
 end
 
 return Settings

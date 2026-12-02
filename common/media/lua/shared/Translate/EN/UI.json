@@ -22,5 +22,10 @@
   "UI_PZNeedsPlus_Carry1": "1× (standard)",
   "UI_PZNeedsPlus_Carry2": "2×",
   "UI_PZNeedsPlus_Carry3": "3×",
-  "UI_PZNeedsPlus_Carry7": "7×"
+  "UI_PZNeedsPlus_Carry7": "7×",
+  "UI_PZNeedsPlus_ZombieVehicleCrawl": "Zombies: crawl under vehicles",
+  "UI_PZNeedsPlus_NpcLadders": "A-Life NPCs: vanilla ladders (experimental)",
+  "UI_PZNeedsPlus_ModeInherit": "Use game / A-Life settings",
+  "UI_PZNeedsPlus_ModeAllow": "Allow",
+  "UI_PZNeedsPlus_ModeDeny": "Disallow"
 }

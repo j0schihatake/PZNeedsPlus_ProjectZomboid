@@ -1,31 +1,34 @@
 -- Restore a chosen fraction of endurance loss and scale carry capacity.
 local StaminaWeight = {}
+local installed = false
 local Settings = require "PZNeedsPlus/Settings"
 local INTERVAL_MS = 1000
 local last = 0
-local enduranceLast = {}
+local enduranceLast = setmetatable({}, {__mode = "k"})
 
 local function maxEndurance()
     local ok, value = pcall(function() return CharacterStat.ENDURANCE:getMaximumValue() end)
     return ok and value or 1
 end
 
-local function applyEndurance(body, id)
+local function applyEndurance(body)
     local stats = nil
     pcall(function() stats = body:getStats() end)
     if not stats then return end
     local current = nil
     pcall(function() current = stats:get(CharacterStat.ENDURANCE) end)
     if type(current) ~= 'number' then return end
-    local previous = enduranceLast[id]
+    local previous = enduranceLast[body]
     if previous and current < previous then
         local restored = (previous - current) * Settings.enduranceFactor()
         if restored > 0 then
             local maximum = maxEndurance()
-            pcall(function() stats:set(CharacterStat.ENDURANCE, math.min(maximum, current + restored)) end)
+            local target = math.min(maximum, current + restored)
+            local okay = pcall(function() stats:set(CharacterStat.ENDURANCE, target) end)
+            if okay then current = target end
         end
     end
-    enduranceLast[id] = current
+    enduranceLast[body] = current
 end
 
 local function applyWeight(body, id)
@@ -42,9 +45,9 @@ local function tick()
     local player = getSpecificPlayer(0)
     if not player or player:isDead() then return end
     local factor = Settings.enduranceFactor()
-    if factor > 0 then applyEndurance(player, 'player') end
+    if factor > 0 then applyEndurance(player) else enduranceLast[player] = nil end
     applyWeight(player, 'player')
-    if factor <= 0 and Settings.carryWeightMultiplier() == 1 then return end
+    local seen = {[player] = true}
     local lists = {}
     pcall(function() lists[#lists+1] = getCell():getSurvivorList() end)
     pcall(function() lists[#lists+1] = getCell():getRemoteSurvivorList() end)
@@ -55,9 +58,11 @@ local function tick()
                 local dead = false
                 pcall(function() dead = body:isDead() end)
                 if not dead then
-                    local id = 'npc' .. tostring(i)
-                    if factor > 0 then applyEndurance(body, id) end
-                    applyWeight(body, id)
+                    if not seen[body] then
+                        seen[body] = true
+                        if factor > 0 then applyEndurance(body) else enduranceLast[body] = nil end
+                        applyWeight(body)
+                    end
                 end
             end
         end
@@ -65,7 +70,9 @@ local function tick()
 end
 
 function StaminaWeight.install()
-    Events.OnGameStart.Add(function() last = 0; enduranceLast = {} end)
+    if installed then return end
+    installed = true
+    Events.OnGameStart.Add(function() last = 0; enduranceLast = setmetatable({}, {__mode = "k"}) end)
     Events.OnPlayerUpdate.Add(function()
         local now = getTimestampMs()
         if now - last < INTERVAL_MS then return end
