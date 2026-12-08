@@ -151,6 +151,46 @@ assert(reads==400);assert(catalog.weight==1);assert(log.weight==0)
 config.woodFactor=1;now=40000;fire('OnPlayerUpdate');assert(log.weight==1)
 ''')
 
+    def test_wood_tag_is_typed_and_optional(self):
+        vm=self.runtime()
+        vm.execute('''
+config.woodFactor=0.25
+local logTag={}
+ItemTag={LOG=logTag}
+local typedCalls,invalidCalls=0,0
+local function item(kind, tagged)
+ local i={weight=4,data={}}
+ i.getFullType=function() return 'Base.'..kind end
+ i.getType=function() return kind end
+ i.getModData=function(self) return self.data end
+ i.getActualWeight=function(self) return self.weight end
+ i.setActualWeight=function(self,w) self.weight=w end
+ i.hasTag=function(_,tag)
+  if tag~=logTag then invalidCalls=invalidCalls+1;error('hasTag requires ItemTag') end
+  typedCalls=typedCalls+1
+  return tagged
+ end
+ i.IsInventoryContainer=function() return false end
+ return i
+end
+local log,plank,hammer,tagged=item('Log',false),item('Plank',false),item('Hammer',false),item('ModdedTimber',true)
+local items={log,plank,hammer,tagged}
+player=body(1)
+player.getInventory=function() return {getItems=function() return list(items) end} end
+local mod=require 'PZNeedsPlus/WoodWeight';mod.install()
+now=20000;fire('OnPlayerUpdate')
+assert(invalidCalls==0 and typedCalls==2, 'expected typed ItemTag and no string calls')
+assert(log.weight==1 and plank.weight==1 and tagged.weight==1 and hammer.weight==4)
+for _, legacy in ipairs({{}, false}) do
+ ItemTag=legacy
+ local oldLog,oldPlank,oldHammer,oldTagged=item('Log',false),item('Plank',false),item('Hammer',false),item('ModdedTimber',true)
+ items={oldLog,oldPlank,oldHammer,oldTagged}
+ now=now+20000;fire('OnPlayerUpdate')
+ assert(invalidCalls==0 and typedCalls==2, 'no tag lookup without an exposed log tag')
+ assert(oldLog.weight==1 and oldPlank.weight==1 and oldHammer.weight==4 and oldTagged.weight==4)
+end
+''')
+
     def test_crawl_modes_exclude_alife_and_restore_defaults(self):
         vm=self.runtime()
         vm.execute('''

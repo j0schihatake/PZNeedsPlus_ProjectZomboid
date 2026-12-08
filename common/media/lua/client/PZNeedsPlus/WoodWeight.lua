@@ -14,9 +14,11 @@ local function isWood(item)
     kind = kind:lower()
     if (kind == 'log' or kind:match('^logstacks[234]$')) or kind:match('^plank%d*$') then return true end
     if kind == 'woodenpole' or kind:match('^woodenstick%d*$') or kind == 'fencepicket' then return true end
-    local tag = false
-    pcall(function() tag = item:hasTag('base:log') end)
-    return tag
+    -- B42 expects the ItemTag object, not its namespaced string ID.
+    local logTag = ItemTag and ItemTag.LOG
+    if not logTag then return false end
+    local ok, tagged = pcall(function() return item:hasTag(logTag) end)
+    return ok and tagged == true
 end
 
 local function apply(item, factor)
